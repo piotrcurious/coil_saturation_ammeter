@@ -1,0 +1,15 @@
+--- Simulation for unknown current: 0.1 A ---
+  Intrinsic Saturation (NI): 50.0191
+  Apparent Saturation (NI): 40.0092
+Calculated Unknown Current: 0.1001 A
+True Unknown Current: 0.1 A
+--- Simulation for unknown current: 0.2 A ---
+  Intrinsic Saturation (NI): 50.0191
+  Apparent Saturation (NI): 30.0298
+Calculated Unknown Current: 0.1999 A
+True Unknown Current: 0.2 A
+--- Simulation for unknown current: 0.0 A ---
+  Intrinsic Saturation (NI): 50.0191
+  Apparent Saturation (NI): 50.0191
+Calculated Unknown Current: 0.0000 A
+True Unknown Current: 0.0 A
