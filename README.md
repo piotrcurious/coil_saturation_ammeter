@@ -1,6 +1,59 @@
-# coil_saturation_ammeter
-Arduino based coil saturation ammeter
-Created by Bing AI
-Prompt :
-create Arduino uno code which checks if magnetic core is in the state of saturation and how much of core capacity until saturation is left by measuring efficiency of dc-dc converter using the core .Assume coil saturation threshold is not known and goal is to measure it. Assume test coil running around core is used as part of boost dc-dc circuit driven by pwm pin 9 and output of dc-dc boost circuit is connected to analog input via voltage divider which also acts as load. Assume input of dc-dc converter is powered from supply voltage 5V and is connected in series with resistor of known value , so the current running to the coil and thus the dc-dc input creates voltage drop measured by analog input pin connected to the coil. Put the test code as a separate function. Then assume that there is additional , independent winding around the core made by defined amount of wire loops and defined cross section of the core, influencing it with unknown DC current. This winding can be bypassed by MOSFET transistor controlled by PWM output pin 10. highest duty cycle means highest bypass. Create another function which measures this unknown DC current by using core saturation testing function and varying bypass level to infer this current. Start from highest bypass level to determine rough current value and once coil saturation is detected use the saturation threshold test function output to increase measurement precision. Use 16bit PWM for higher precision. use Arduino uno 16bit PWM functions and full 16bit PWM range.
+# Coil Saturation Ammeter
 
+Arduino-based ammeter that measures DC current by detecting the magnetic core saturation point of a DC-DC boost converter.
+
+## Principle of Operation
+
+The ammeter works by measuring the efficiency of a boost converter built around the core being tested. As the current through the core increases (both from the boost coil itself and an external "unknown" DC current), the core eventually reaches magnetic saturation. When saturation occurs, the inductor's efficiency drops significantly.
+
+By comparing two measurements, the ammeter can isolate the unknown current:
+1.  **Intrinsic Saturation**: Measured with the unknown current bypassed (using the MOSFET bypass pin), representing the core's natural saturation limit.
+2.  **Apparent Saturation**: Measured with the unknown current influencing the core, causing it to appear to saturate "earlier" (at a lower boost current).
+
+The difference between these two points (in Ampere-turns) is directly proportional to the unknown DC current.
+
+## Code Files
+
+*   `ammeter.ino`: Main Arduino firmware implementing the saturation-based measurement logic.
+*   `binary_search_ammeter.ino`: Alternative implementation (optimized for accuracy).
+
+## Simulation & Testing
+
+A Python-based physics emulator and mock Arduino environment are provided to test the firmware logic without hardware.
+
+### Running the Simulation
+
+1.  Ensure Python 3 is installed.
+2.  Run `python3 test_ammeter.py` to see the calculated vs. true currents.
+3.  Run `python3 generate_graphs.py` to generate an efficiency/saturation visualization (`saturation_graph.png`).
+
+### Test Results
+
+Simulation results for various unknown current levels:
+
+```
+--- Simulation for unknown current: 0.1 A ---
+  Calculated: 0.1001 A
+  True: 0.1 A
+
+--- Simulation for unknown current: 0.2 A ---
+  Calculated: 0.1999 A
+  True: 0.2 A
+
+--- Simulation for unknown current: 0.0 A ---
+  Calculated: 0.0000 A
+  True: 0.0 A
+```
+
+### Saturation Graph
+
+The generated graph `saturation_graph.png` shows how the efficiency of the converter drops at different PWM duty cycles depending on the bias current (unknown current) present in the core.
+
+## Hardware Setup (Assumed)
+
+*   **PWM_PIN (9)**: Drives the boost converter MOSFET.
+*   **BYPASS_PIN (10)**: Controls the MOSFET bypassing the unknown current winding.
+*   **VOLTAGE_PIN (A0)**: Measures boost output voltage via a voltage divider.
+*   **CURRENT_PIN (A1)**: Measures input current via a series resistor.
+*   **SUPPLY_VOLTAGE**: 5.0V.
+*   **RESISTOR_VALUE**: 0.1 - 1.0 Ohm (depending on expected currents).
