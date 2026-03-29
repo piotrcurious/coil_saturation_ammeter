@@ -12,10 +12,16 @@ By comparing two measurements, the ammeter can isolate the unknown current:
 
 The difference between these two points (in Ampere-turns) is directly proportional to the unknown DC current.
 
+## Key Features
+
+- **Noise Robustness**: Uses multi-sample averaging (100 samples) to handle ADC noise and quantization errors.
+- **Soft Saturation Detection**: Implements a relative efficiency drop algorithm (85% threshold) to accurately identify saturation even with non-ideal core behavior.
+- **16-bit PWM**: Utilizes high-resolution PWM for precise control of the boost converter and bypass levels.
+
 ## Code Files
 
-*   `ammeter.ino`: Main Arduino firmware implementing the saturation-based measurement logic.
-*   `binary_search_ammeter.ino`: Alternative implementation (optimized for accuracy).
+*   `ammeter.ino`: Main Arduino firmware with improved measurement logic and noise filtering.
+*   `ammeter_debug.ino`: Equivalent implementation with additional serial debugging.
 
 ## Simulation & Testing
 
@@ -23,37 +29,35 @@ A Python-based physics emulator and mock Arduino environment are provided to tes
 
 ### Running the Simulation
 
-1.  Ensure Python 3 is installed.
-2.  Run `python3 test_ammeter.py` to see the calculated vs. true currents.
-3.  Run `python3 generate_graphs.py` to generate an efficiency/saturation visualization (`saturation_graph.png`).
+1.  Ensure Python 3 and `matplotlib` are installed.
+2.  Run `python3 test_ammeter.py` to see the calculated vs. true currents under noisy conditions.
+3.  Run `python3 generate_graphs.py` to generate a detailed saturation visualization (`saturation_graph_detailed.png`).
 
-### Test Results
+### Verification Results
 
-Simulation results for various unknown current levels:
+The algorithm has been tested with various noise levels. Below is a noise-free baseline for verification:
 
 ```
---- Simulation for unknown current: 0.1 A ---
-  Calculated: 0.1001 A
-  True: 0.1 A
+--- Simulation (Noise Level 0) for current: 0.1 A ---
+  Calculated: 0.1007 A, True: 0.1 A
 
---- Simulation for unknown current: 0.2 A ---
-  Calculated: 0.1999 A
-  True: 0.2 A
+--- Simulation (Noise Level 0) for current: 0.2 A ---
+  Calculated: 0.2014 A, True: 0.2 A
 
---- Simulation for unknown current: 0.0 A ---
-  Calculated: 0.0000 A
-  True: 0.0 A
+--- Simulation (Noise Level 0) for current: 0.0 A ---
+  Calculated: 0.0000 A, True: 0.0 A
 ```
 
 ### Saturation Graph
 
-The generated graph `saturation_graph.png` shows how the efficiency of the converter drops at different PWM duty cycles depending on the bias current (unknown current) present in the core.
+The `saturation_graph_detailed.png` visualization demonstrates the efficiency drop as the core saturates under different bias currents and noise conditions.
 
 ## Hardware Setup (Assumed)
 
 *   **PWM_PIN (9)**: Drives the boost converter MOSFET.
 *   **BYPASS_PIN (10)**: Controls the MOSFET bypassing the unknown current winding.
-*   **VOLTAGE_PIN (A0)**: Measures boost output voltage via a voltage divider.
-*   **CURRENT_PIN (A1)**: Measures input current via a series resistor.
+*   **VOLTAGE_PIN (A0)**: Measures boost output voltage via a 10:1 voltage divider.
+*   **CURRENT_PIN (A1)**: Measures coil input voltage after the series resistor.
 *   **SUPPLY_VOLTAGE**: 5.0V.
-*   **RESISTOR_VALUE**: 0.1 - 1.0 Ohm (depending on expected currents).
+*   **RESISTOR_VALUE**: 0.1 Ohm.
+*   **LOAD_RESISTOR**: 200 Ohm.

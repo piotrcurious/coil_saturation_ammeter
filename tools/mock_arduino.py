@@ -1,19 +1,25 @@
 
 import time
+import random
 
 class MockArduino:
-    def __init__(self, emulator):
+    def __init__(self, emulator, noise_level=2):
         self.emulator = emulator
         self.pins = {9: 0, 10: 0}
         self.analog_pins = {0: 0, 1: 0}
-        self.serial_buffer = []
+        self.noise_level = noise_level # in ADC units
 
     def analogRead(self, pin):
         if pin == 0:
-            return self.emulator.read_a0()
+            val = self.emulator.read_a0()
         elif pin == 1:
-            return self.emulator.read_a1()
-        return 0
+            val = self.emulator.read_a1()
+        else:
+            val = 0
+
+        # Add quantization noise
+        noise = random.randint(-self.noise_level, self.noise_level)
+        return max(0, min(1023, val + noise))
 
     def analogWrite(self, pin, value):
         if pin == 9:
@@ -23,7 +29,6 @@ class MockArduino:
         self.pins[pin] = value
 
     def delay(self, ms):
-        # time.sleep(ms / 1000.0) # Speed up simulation
         pass
 
     def pinMode(self, pin, mode):
