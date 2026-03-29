@@ -7,9 +7,10 @@
 #define SUPPLY_VOLTAGE 5.0 // supply voltage in volts
 #define RESISTOR_VALUE 0.1 // input current resistor value in ohms
 #define VOLTAGE_DIVIDER_RATIO 0.1 // output voltage divider ratio
-#define CORE_AREA 0.0001 // core cross section area in square meters
+#define LOAD_RESISTOR 200.0 // output load resistor in ohms
 #define WIRE_LOOPS 100 // number of wire loops around the core
 #define PWM_MAX 65535 // maximum value for 16-bit PWM
+#define NUM_SAMPLES 100 // number of samples for averaging
 
 // Function prototypes
 float measure_saturation_ni();
@@ -43,7 +44,7 @@ void loop() {
   if (unknown_current < 0) unknown_current = 0;
   
   Serial.print("Unknown current: ");
-  Serial.print(unknown_current);
+  Serial.print(unknown_current, 4);
   Serial.println(" A");
   
   delay(2000);
@@ -53,12 +54,22 @@ float measure_saturation_ni() {
   float maxEfficiency = 0.0;
   float maxEffNI = 0.0;
 
+  // To avoid noise issues, we store the sweep results and then analyze
+  // However, on Arduino Uno memory is limited. Let's analyze on the fly with better logic.
+
   for (uint32_t pwm = 0; pwm <= PWM_MAX; pwm += 100) {
     OCR1A = pwm;
-    delay(10);
+    delay(5); // Stabilization delay
 
-    float v_at_coil = analogRead(CURRENT_PIN) * (SUPPLY_VOLTAGE / 1023.0);
-    float v_out_measured = analogRead(VOLTAGE_PIN) * (SUPPLY_VOLTAGE / 1023.0);
+    float v_at_coil_sum = 0;
+    float v_out_measured_sum = 0;
+    for (int i = 0; i < NUM_SAMPLES; i++) {
+        v_at_coil_sum += analogRead(CURRENT_PIN);
+        v_out_measured_sum += analogRead(VOLTAGE_PIN);
+    }
+
+    float v_at_coil = (v_at_coil_sum / NUM_SAMPLES / 1023.0) * SUPPLY_VOLTAGE;
+    float v_out_measured = (v_out_measured_sum / NUM_SAMPLES / 1023.0) * SUPPLY_VOLTAGE;
     float v_out = v_out_measured / VOLTAGE_DIVIDER_RATIO;
 
     float input_current = (SUPPLY_VOLTAGE - v_at_coil) / RESISTOR_VALUE;
@@ -66,7 +77,7 @@ float measure_saturation_ni() {
 
     if (input_current > 0.01) {
       float input_power = SUPPLY_VOLTAGE * input_current;
-      float output_power = v_out * v_out / 200.0; // Assuming 200 ohm load
+      float output_power = v_out * v_out / LOAD_RESISTOR;
       float efficiency = (output_power / input_power) * 100.0;
 
       if (efficiency > maxEfficiency) {
@@ -74,8 +85,10 @@ float measure_saturation_ni() {
         maxEffNI = currentNI;
       }
 
-      if (maxEfficiency > 10.0 && efficiency < maxEfficiency * 0.8) {
-        return maxEffNI;
+      // Look for a significant drop relative to maxEfficiency
+      // Using 85% threshold as in verified simulation
+      if (maxEfficiency > 10.0 && efficiency < maxEfficiency * 0.85 && currentNI > 10.0) {
+        return currentNI;
       }
     }
   }
